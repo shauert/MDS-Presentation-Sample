@@ -270,6 +270,29 @@
   .stage:-webkit-full-screen { display: flex; flex-direction: column; background: #000; }
   .stage:-webkit-full-screen video { flex: 1; min-height: 0; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
 
+  /* Maximize fallback for devices such as iPhones that do not allow element
+     full screen: the stage fills the browser viewport instead. */
+  .stage.stage-max {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+
+  .stage.stage-max video {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  body.no-scroll { overflow: hidden; }
+
   /* Quiz overlay: fixed to the viewport (not the video frame) so the card
      always has enough room, even when the embedded video is short and wide. */
   .quiz-overlay {
@@ -1549,13 +1572,33 @@
     speedBtn.classList.toggle("active", speeds[speedIndex] !== 1);
   });
 
-  var fsSupported = !!(stage.requestFullscreen || stage.webkitRequestFullscreen);
-  if (!fsSupported) {
-    // iPhones do not allow full screen on anything but the bare video, which
-    // would hide the checkpoint activities, so the button is hidden there.
-    fsBtn.style.display = "none";
-  } else {
-    fsBtn.addEventListener("click", function () {
+  // Devices that allow element full screen get the real thing; the rest,
+  // iPhones in particular, get a maximize that fills the browser viewport.
+  // Either way the checkpoint activities and the no-skipping rule stay.
+  var realFs = !!(stage.requestFullscreen || stage.webkitRequestFullscreen);
+
+  function fsOn() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement) ||
+      stage.classList.contains("stage-max");
+  }
+
+  function fsChanged() {
+    var on = fsOn();
+    fsBtn.classList.toggle("active", on);
+    fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    fsBtn.setAttribute("title", on ? "Exit full screen" : "Watch in full screen");
+    var label = document.getElementById("fsLabel");
+    if (label) { label.textContent = on ? "Exit" : "Full screen"; }
+  }
+
+  function setMax(on) {
+    stage.classList.toggle("stage-max", on);
+    document.body.classList.toggle("no-scroll", on);
+    fsChanged();
+  }
+
+  fsBtn.addEventListener("click", function () {
+    if (realFs) {
       var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
       if (fsEl) {
         if (document.exitFullscreen) { document.exitFullscreen(); }
@@ -1564,18 +1607,18 @@
         if (stage.requestFullscreen) { stage.requestFullscreen(); }
         else if (stage.webkitRequestFullscreen) { stage.webkitRequestFullscreen(); }
       }
-    });
-    function fsChanged() {
-      var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      fsBtn.classList.toggle("active", on);
-      fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
-      fsBtn.setAttribute("title", on ? "Exit full screen" : "Watch in full screen");
-      var label = document.getElementById("fsLabel");
-      if (label) { label.textContent = on ? "Exit" : "Full screen"; }
+    } else {
+      setMax(!stage.classList.contains("stage-max"));
     }
-    document.addEventListener("fullscreenchange", fsChanged);
-    document.addEventListener("webkitfullscreenchange", fsChanged);
-  }
+  });
+
+  document.addEventListener("fullscreenchange", fsChanged);
+  document.addEventListener("webkitfullscreenchange", fsChanged);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && stage.classList.contains("stage-max")) {
+      setMax(false);
+    }
+  });
 
   /* ---------- Video wiring ---------- */
 
