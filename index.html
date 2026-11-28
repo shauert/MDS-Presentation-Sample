@@ -190,10 +190,13 @@
   .bar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 4px;
     padding: 8px 10px;
     background: #0C1917;
   }
+
+  .cbtn-label { margin-left: 6px; }
 
   .cbtn {
     display: flex;
@@ -229,7 +232,7 @@
 
   .cb-progress {
     position: relative;
-    flex: 1;
+    flex: 1 1 120px;
     min-width: 60px;
     height: 8px;
     margin: 0 8px;
@@ -614,6 +617,7 @@
     .ruler { padding: 4px 16px; }
     footer.note { padding: 0 14px; }
     .cb-time { display: none; }
+    .cbtn-label { display: none; }
     .cover-card h2 { font-size: 1.4rem; }
     .quiz-card { padding: 20px 18px; }
     .dnd-buckets { grid-template-columns: 1fr; }
@@ -641,19 +645,20 @@
     </video>
 
     <div class="bar" id="controlBar">
-      <button type="button" class="cbtn" id="playBtn" aria-label="Play">
+      <button type="button" class="cbtn" id="playBtn" aria-label="Play" title="Play or pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 21,12 7,20"/></svg>
       </button>
-      <button type="button" class="cbtn" id="backBtn" aria-label="Back ten seconds">&#8634; 10</button>
-      <div class="cb-progress" id="cbTrack" aria-hidden="true">
+      <button type="button" class="cbtn" id="backBtn" aria-label="Back ten seconds" title="Back 10 seconds">&#8634; 10</button>
+      <div class="cb-progress" id="cbTrack" aria-hidden="true" title="You can rewind, but not skip ahead of what you have watched">
         <div class="cb-watched" id="cbWatched"></div>
         <div class="cb-played" id="cbPlayed"></div>
       </div>
       <span class="cb-time" id="cbTime">0:00 / 0:00</span>
-      <button type="button" class="cbtn" id="ccBtn" aria-pressed="false" aria-label="Closed captions">CC</button>
-      <button type="button" class="cbtn" id="speedBtn" aria-label="Playback speed">1&times;</button>
-      <button type="button" class="cbtn" id="fsBtn" aria-label="Full screen">
+      <button type="button" class="cbtn" id="ccBtn" aria-pressed="false" aria-label="Closed captions" title="Closed captions on or off">CC</button>
+      <button type="button" class="cbtn" id="speedBtn" aria-label="Playback speed" title="Playback speed">1&times;</button>
+      <button type="button" class="cbtn" id="fsBtn" aria-label="Full screen" title="Watch in full screen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>
+        <span class="cbtn-label" id="fsLabel">Full screen</span>
       </button>
     </div>
 
@@ -1564,6 +1569,9 @@
       var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
       fsBtn.classList.toggle("active", on);
       fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+      fsBtn.setAttribute("title", on ? "Exit full screen" : "Watch in full screen");
+      var label = document.getElementById("fsLabel");
+      if (label) { label.textContent = on ? "Exit" : "Full screen"; }
     }
     document.addEventListener("fullscreenchange", fsChanged);
     document.addEventListener("webkitfullscreenchange", fsChanged);
