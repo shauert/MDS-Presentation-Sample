@@ -624,11 +624,18 @@
       reviewAt: 94.39,
       topic: "How MDS is diagnosed",
       type: "confidence",
-      prompt: "How confident are you that you could explain to a patient how MDS is diagnosed?",
-      scale: [
-        "Not at all confident",
-        "Slightly confident",
-        "Moderately confident",
+      scorable: true,
+      prompt: "Which of the following are part of the diagnostic workup for MDS? Choose all that apply.",
+      choices: [
+        "Complete blood count with differential",
+        "Bone marrow aspiration and biopsy",
+        "Chest X-ray"
+      ],
+      correctSet: [0, 1],
+      confidenceLabels: [
+        "Not at all",
+        "Slightly",
+        "Moderately",
         "Confident",
         "Very confident"
       ]
@@ -832,12 +839,15 @@
     }
   }
 
-  function showGradedResult(cp, isCorrect) {
+  function showGradedResult(cp, isCorrect, extraText) {
     var feedbackWrap = document.getElementById("feedbackWrap");
     var feedbackHtml = '<div class="feedback ' + (isCorrect ? "correct" : "incorrect") + '">';
     feedbackHtml += isCorrect
       ? "You're right."
       : "Not quite. Watch this part again for another attempt, or continue without credit for this activity.";
+    if (extraText) {
+      feedbackHtml += ' ' + extraText;
+    }
     feedbackHtml += '</div>';
     feedbackWrap.innerHTML = feedbackHtml;
 
@@ -964,69 +974,111 @@
     });
   }
 
-  /* ---------- Interaction 3: confidence rating ---------- */
+  /* ---------- Interaction 3: answer with confidence rating ---------- */
 
   function renderConfidence(cp) {
+    var confidence = null;
+
     var html = metaHtml(cp);
     html += '<div class="choices" id="choicesWrap">';
-    cp.scale.forEach(function (labelText, i) {
+    cp.choices.forEach(function (choiceText, i) {
       html += '<div class="choice" data-index="' + i + '">';
-      html += '<input type="radio" name="answer" id="opt-' + i + '" value="' + i + '" />';
-      html += '<label for="opt-' + i + '">' + (i + 1) + '. ' + labelText + '</label>';
+      html += '<input type="checkbox" />';
+      html += '<label>' + choiceText + '</label>';
       html += '</div>';
+    });
+    html += '</div>';
+    html += '<p class="hintline">How confident are you in your answer?</p>';
+    html += '<div class="chip-pool" id="confWrap">';
+    cp.confidenceLabels.forEach(function (labelText, i) {
+      html += '<button type="button" class="chip" data-conf="' + (i + 1) + '">' + (i + 1) + '. ' + labelText + '</button>';
     });
     html += '</div>';
     html += '<div id="feedbackWrap"></div>';
     html += '<div class="quiz-actions" id="actionsWrap">';
-    html += '<button class="btn btn-primary" id="submitBtn" disabled>Submit rating</button>';
+    html += '<button class="btn btn-primary" id="submitBtn" disabled>Submit answer</button>';
     html += '</div>';
 
     quizCard.innerHTML = html;
     quizOverlay.style.display = "flex";
 
     var choiceEls = quizCard.querySelectorAll(".choice");
-    var selectedIndex = null;
+    var confEls = quizCard.querySelectorAll("#confWrap .chip");
+
+    function gate() {
+      var any = Array.prototype.some.call(choiceEls, function (el) {
+        return el.querySelector("input").checked;
+      });
+      document.getElementById("submitBtn").disabled = !(any && confidence !== null);
+    }
 
     choiceEls.forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        var box = el.querySelector("input");
+        if (e.target !== box) {
+          box.checked = !box.checked;
+        }
+        el.classList.toggle("selected", box.checked);
+        gate();
+      });
+    });
+
+    confEls.forEach(function (el) {
       el.addEventListener("click", function () {
-        selectedIndex = parseInt(el.getAttribute("data-index"), 10);
-        choiceEls.forEach(function (c) { c.classList.remove("selected"); });
+        confidence = parseInt(el.getAttribute("data-conf"), 10);
+        confEls.forEach(function (c) { c.classList.remove("selected"); });
         el.classList.add("selected");
-        el.querySelector("input").checked = true;
-        document.getElementById("submitBtn").disabled = false;
+        gate();
       });
     });
 
     document.getElementById("submitBtn").addEventListener("click", function () {
-      if (selectedIndex === null) return;
-      logInteraction(cp, {
-        type: "likert",
-        response: String(selectedIndex + 1),
-        correctResponse: "",
-        result: "neutral"
-      });
+      var picked = [];
       choiceEls.forEach(function (el) {
+        if (el.querySelector("input").checked) {
+          picked.push(parseInt(el.getAttribute("data-index"), 10));
+        }
+      });
+      if (!picked.length || confidence === null) return;
+
+      var isCorrect = picked.length === cp.correctSet.length &&
+        cp.correctSet.every(function (i) { return picked.indexOf(i) !== -1; });
+
+      var letters = "abcdefghij";
+      logInteraction(cp, {
+        type: "multiple-select",
+        response: picked.map(function (i) { return letters.charAt(i); }).join("") + ";conf=" + confidence,
+        correctResponse: cp.correctSet.map(function (i) { return letters.charAt(i); }).join(""),
+        result: isCorrect ? "correct" : "wrong"
+      });
+
+      choiceEls.forEach(function (el) {
+        var i = parseInt(el.getAttribute("data-index"), 10);
         el.querySelector("input").disabled = true;
         el.style.cursor = "default";
+        if (isCorrect && picked.indexOf(i) !== -1) {
+          el.classList.add("correct");
+        } else if (!isCorrect && picked.indexOf(i) !== -1) {
+          // Mark the chosen answers without revealing the correct set, so a
+          // retry after "watch again" is a real retry.
+          el.classList.add("incorrect");
+        }
       });
-      cp.earnedCredit = true;
-      cp.locked = true;
-      markTickState(cp);
-      fmtCount();
-      var low = selectedIndex <= 1;
-      document.getElementById("feedbackWrap").innerHTML =
-        '<div class="feedback ' + (low ? 'neutral' : 'reveal') + '">' +
-        (low
-          ? "Thanks for the honest rating. Consider rewatching the diagnosis section before you continue."
-          : "Thanks. Your rating has been recorded.") +
-        '</div>';
-      document.getElementById("actionsWrap").innerHTML =
-        (low
-          ? '<button class="btn btn-primary" id="reviewBtn">Watch this part again</button>' +
-            '<button class="btn btn-ghost" id="continueBtn">Continue</button>'
-          : '<button class="btn btn-ghost" id="reviewBtn">Watch this part again</button>' +
-            '<button class="btn btn-primary" id="continueBtn">Continue</button>');
-      wireResultButtons(cp);
+      confEls.forEach(function (el) {
+        el.disabled = true;
+        el.style.cursor = "default";
+      });
+
+      var extra = "";
+      if (isCorrect && confidence >= 4) {
+        extra = "Your confidence was well placed.";
+      } else if (isCorrect && confidence <= 2) {
+        extra = "You knew more than you gave yourself credit for.";
+      } else if (!isCorrect && confidence >= 4) {
+        extra = "Your confidence was high here. Consider rewatching this section.";
+      }
+
+      showGradedResult(cp, isCorrect, extra);
     });
   }
 
