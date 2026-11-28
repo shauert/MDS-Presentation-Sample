@@ -304,6 +304,16 @@
     color: #7E281E;
   }
 
+  .feedback.reveal {
+    background: var(--teal-tint);
+    color: var(--teal-deep);
+  }
+
+  .feedback.neutral {
+    background: var(--amber-tint);
+    color: #6E4C1E;
+  }
+
   .quiz-actions {
     display: flex;
     gap: 10px;
@@ -311,6 +321,127 @@
   }
 
   .quiz-actions .btn { flex: 1 1 auto; }
+
+  /* Pause-and-reveal countdown */
+  .reveal-wait {
+    text-align: center;
+    padding: 8px 0 18px;
+  }
+
+  .reveal-wait .count-num {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--teal-deep);
+  }
+
+  .reveal-wait p {
+    margin: 10px 0 0;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+
+  /* Sequencing */
+  .seq-build {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .seq-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    min-height: 42px;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    background: var(--paper);
+  }
+
+  .seq-slot.filled {
+    border-style: solid;
+    border-color: var(--teal);
+    background: var(--teal-tint);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .seq-num {
+    font-weight: 700;
+    color: var(--teal-deep);
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  /* Chips, shared by sequencing and drag and drop */
+  .chip-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    min-height: 38px;
+  }
+
+  .chip {
+    font-family: var(--sans);
+    font-size: 0.92rem;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .chip:hover { border-color: var(--teal); }
+
+  .chip.selected {
+    border-color: var(--teal);
+    background: var(--teal-tint);
+  }
+
+  /* Drag and drop buckets */
+  .dnd-buckets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .bucket {
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    padding: 10px 10px 6px;
+    min-height: 116px;
+  }
+
+  .bucket.dragover {
+    border-color: var(--teal);
+    background: var(--teal-tint);
+  }
+
+  .bucket h4 {
+    margin: 0 0 8px;
+    font-size: 0.84rem;
+    color: var(--teal-deep);
+  }
+
+  .bucket .chip {
+    display: inline-block;
+    margin: 0 6px 6px 0;
+  }
+
+  .hintline {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    margin: -8px 0 14px;
+  }
 
   /* Timeline ruler */
   .ruler {
@@ -397,6 +528,7 @@
   @media (max-width: 560px) {
     .cover-card h2 { font-size: 1.4rem; }
     .quiz-card { padding: 20px 18px; }
+    .dnd-buckets { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -406,9 +538,9 @@
   <header class="masthead">
     <div>
       <h1>Myelodysplastic Syndromes: Narrated Overview</h1>
-      <p>Narrated slides with embedded checkpoint questions</p>
+      <p>Narrated slides with embedded checkpoint activities</p>
     </div>
-    <span class="badge" id="progressBadge">0 of 4 checkpoints</span>
+    <span class="badge" id="progressBadge">0 of 5 checkpoints</span>
   </header>
 
   <div class="stage" id="stage">
@@ -424,7 +556,7 @@
       <div class="cover-card">
         <p class="eyebrow">Hematology</p>
         <h2>Myelodysplastic Syndromes (MDS)</h2>
-        <p>A narrated overview of what MDS is, its symptoms, diagnosis, risk scoring and treatment, based on NCI, FDA, Mayo Clinic, American Cancer Society and MDS Foundation sources. The presentation pauses four times so you can check your understanding before continuing.</p>
+        <p>A narrated overview of what MDS is, its symptoms, diagnosis, risk scoring and treatment, based on NCI, FDA, Mayo Clinic, American Cancer Society and MDS Foundation sources. The presentation pauses five times with different kinds of activities so you can check your understanding before continuing.</p>
         <button class="btn btn-primary" id="beginBtn">Begin the presentation</button>
       </div>
     </div>
@@ -449,7 +581,7 @@
   </div>
 
   <footer class="note">
-    The video pauses automatically at each checkpoint. After you answer, you can rewatch that section or continue to the next part of the presentation. Captions are available from the video controls.
+    The video pauses automatically at each checkpoint. After each activity, you can rewatch that section or continue to the next part of the presentation. Captions are available from the video controls.
   </footer>
 
 </div>
@@ -462,64 +594,73 @@
   var checkpoints = [
     {
       id: 1,
-      pauseAt: 100.99,
-      reviewAt: 52.72,
-      topic: "Risk factors and symptoms",
+      pauseAt: 30.7,
+      reviewAt: 0,
+      topic: "What MDS is",
+      type: "reveal",
+      waitSeconds: 10,
+      prompt: "Before we continue: in one sentence, what goes wrong in MDS?",
+      reveal: "In MDS, blood stem cells in the bone marrow fail to mature into healthy red cells, white cells, and platelets. The faulty cells die early, and the result is low blood counts, called cytopenias."
+    },
+    {
+      id: 2,
+      pauseAt: 93.51,
+      reviewAt: 48.81,
+      topic: "Symptoms",
       type: "mc",
-      prompt: "A patient with MDS has easy bruising and tiny red or purple spots under the skin called petechiae. Which blood cell type is most likely low?",
+      scorable: true,
+      prompt: "Easy bruising and petechiae in MDS most likely reflect a shortage of which blood cells?",
       choices: [
         "Red blood cells",
-        "Neutrophils",
+        "White blood cells",
         "Platelets",
         "Plasma cells"
       ],
       correct: 2
     },
     {
-      id: 2,
-      pauseAt: 146.89,
-      reviewAt: 101.94,
-      topic: "How MDS is diagnosed",
-      type: "mc",
-      prompt: "Which test examines the bone marrow for dysplasia and the percentage of blasts?",
-      choices: [
-        "Bone marrow aspiration and biopsy",
-        "A complete blood count alone",
-        "A peripheral blood smear alone",
-        "A chest X-ray"
-      ],
-      correct: 0
-    },
-    {
       id: 3,
-      pauseAt: 203.68,
-      reviewAt: 147.84,
-      topic: "Risk scoring",
-      type: "mc",
-      prompt: "In the IPSS-R, which categories are generally called lower risk?",
-      choices: [
-        "Intermediate and high",
-        "High and very high",
-        "Very low and low",
-        "Low and high"
-      ],
-      correct: 2
+      pauseAt: 136.01,
+      reviewAt: 94.39,
+      topic: "How MDS is diagnosed",
+      type: "confidence",
+      prompt: "How confident are you that you could explain to a patient how MDS is diagnosed?",
+      scale: [
+        "Not at all confident",
+        "Slightly confident",
+        "Moderately confident",
+        "Confident",
+        "Very confident"
+      ]
     },
     {
       id: 4,
-      pauseAt: 270.66,
-      reviewAt: 204.63,
-      topic: "Treatment options",
-      type: "mc",
-      prompt: "Which treatment is described as the only potentially curative option for MDS?",
-      choices: [
-        "Azacitidine",
-        "Luspatercept",
-        "Erythropoiesis stimulating agents",
-        "Allogeneic stem cell transplant"
-      ],
-      correct: 3
+      pauseAt: 188.59,
+      reviewAt: 136.89,
+      topic: "Risk scoring",
+      type: "sequence",
+      scorable: true,
+      prompt: "Arrange the IPSS-R risk categories in order, from lowest risk to highest risk.",
+      items: ["Very low", "Low", "Intermediate", "High", "Very high"]
     },
+    {
+      id: 5,
+      pauseAt: 250.61,
+      reviewAt: 189.47,
+      topic: "Treatment options",
+      type: "dnd",
+      scorable: true,
+      prompt: "Place each treatment in the group where it belongs.",
+      buckets: ["Supportive care", "Disease-directed therapy"],
+      items: [
+        { label: "Red cell or platelet transfusions", bucket: 0 },
+        { label: "Antibiotics for infections", bucket: 0 },
+        { label: "Iron chelation", bucket: 0 },
+        { label: "Lenalidomide for del 5q", bucket: 1 },
+        { label: "Azacitidine", bucket: 1 },
+        { label: "Allogeneic stem cell transplant", bucket: 1 }
+      ]
+    }
   ];
 
   checkpoints.forEach(function (c) {
@@ -542,6 +683,7 @@
   var startTime = null;
   var activeCheckpoint = null;
   var duration = 0;
+  var revealTimer = null;
 
   function fmtCount() {
     var done = checkpoints.filter(function (c) { return c.locked; }).length;
@@ -549,7 +691,7 @@
   }
 
   function placeTicks() {
-    duration = video.duration || 1201.47;
+    duration = video.duration || 252.7;
     checkpoints.forEach(function (c) {
       var pct = Math.min(100, Math.max(0, (c.pauseAt / duration) * 100));
       var tick = document.createElement("button");
@@ -612,24 +754,161 @@
     return null;
   }
 
-  function renderQuiz(cp) {
-    activeCheckpoint = cp;
-    var idx = checkpoints.indexOf(cp) + 1;
-    var isMulti = cp.type === "mc";
-    cp.attempts += 1;
-    cp.shownAt = Date.now();
+  function shuffled(list) {
+    var out = list.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    return out;
+  }
 
+  function metaHtml(cp) {
+    var idx = checkpoints.indexOf(cp) + 1;
     var topicLabel = cp.topic;
     if (cp.attempts > 1) {
       topicLabel += ", attempt " + cp.attempts;
     }
-
-    var html = '';
-    html += '<div class="quiz-meta">';
+    var html = '<div class="quiz-meta">';
     html += '<span class="count">Checkpoint ' + idx + ' of ' + checkpoints.length + '</span>';
     html += '<span class="topic">' + topicLabel + '</span>';
     html += '</div>';
     html += '<h3>' + cp.prompt + '</h3>';
+    return html;
+  }
+
+  /* ---------- Logging ---------- */
+
+  function logInteraction(cp, details) {
+    var num = checkpoints.indexOf(cp) + 1;
+    details.id = "Q" + (num < 10 ? "0" : "") + num + "_A" + cp.attempts;
+    details.latencySeconds = cp.shownAt ? (Date.now() - cp.shownAt) / 1000 : 0;
+    if (window.ScormWrapper) {
+      window.ScormWrapper.logInteraction(details);
+    }
+    if (window.RemoteLog) {
+      window.RemoteLog.send("answer", {
+        q: num,
+        attempt: cp.attempts,
+        type: details.type,
+        response: details.response,
+        correctResponse: details.correctResponse,
+        result: details.result,
+        latency: details.latencySeconds
+      });
+    }
+  }
+
+  function sendEvent(name, cp) {
+    if (!window.RemoteLog) return;
+    window.RemoteLog.send(name, {
+      q: checkpoints.indexOf(cp) + 1,
+      attempt: cp.attempts
+    });
+  }
+
+  /* ---------- Shared result handling ---------- */
+
+  function wireResultButtons(cp) {
+    var reviewBtn = document.getElementById("reviewBtn");
+    var continueBtn = document.getElementById("continueBtn");
+    if (reviewBtn) {
+      reviewBtn.addEventListener("click", function () {
+        quizOverlay.style.display = "none";
+        sendEvent("review", cp);
+        video.currentTime = cp.reviewAt;
+        video.play();
+      });
+    }
+    if (continueBtn) {
+      continueBtn.addEventListener("click", function () {
+        if (cp.scorable && !cp.earnedCredit) { sendEvent("skip", cp); }
+        cp.locked = true;
+        markTickState(cp);
+        fmtCount();
+        quizOverlay.style.display = "none";
+        video.play();
+      });
+    }
+  }
+
+  function showGradedResult(cp, isCorrect) {
+    var feedbackWrap = document.getElementById("feedbackWrap");
+    var feedbackHtml = '<div class="feedback ' + (isCorrect ? "correct" : "incorrect") + '">';
+    feedbackHtml += isCorrect
+      ? "You're right."
+      : "Not quite. Watch this part again for another attempt, or continue without credit for this activity.";
+    feedbackHtml += '</div>';
+    feedbackWrap.innerHTML = feedbackHtml;
+
+    var actionsWrap = document.getElementById("actionsWrap");
+    if (isCorrect) {
+      cp.earnedCredit = true;
+      cp.locked = true;
+      actionsWrap.innerHTML =
+        '<button class="btn btn-ghost" id="reviewBtn">Watch this part again</button>' +
+        '<button class="btn btn-primary" id="continueBtn">Continue</button>';
+    } else {
+      actionsWrap.innerHTML =
+        '<button class="btn btn-primary" id="reviewBtn">Watch this part again</button>' +
+        '<button class="btn btn-ghost" id="continueBtn">Continue without credit</button>';
+    }
+
+    fmtCount();
+    if (cp.locked) {
+      markTickState(cp);
+    }
+    wireResultButtons(cp);
+  }
+
+  /* ---------- Interaction 1: pause and reveal ---------- */
+
+  function renderReveal(cp) {
+    var html = metaHtml(cp);
+    html += '<div class="reveal-wait" id="revealWait">';
+    html += '<div class="count-num" id="countNum">' + cp.waitSeconds + '</div>';
+    html += '<p>Take a moment and answer in your own words. The key point appears when the timer ends.</p>';
+    html += '</div>';
+    html += '<div id="feedbackWrap"></div>';
+    html += '<div class="quiz-actions" id="actionsWrap"></div>';
+    quizCard.innerHTML = html;
+    quizOverlay.style.display = "flex";
+
+    var remaining = cp.waitSeconds;
+    var countNum = document.getElementById("countNum");
+    if (revealTimer) { clearInterval(revealTimer); }
+    revealTimer = setInterval(function () {
+      remaining -= 1;
+      if (remaining > 0) {
+        countNum.textContent = remaining;
+        return;
+      }
+      clearInterval(revealTimer);
+      revealTimer = null;
+      document.getElementById("revealWait").style.display = "none";
+      document.getElementById("feedbackWrap").innerHTML =
+        '<div class="feedback reveal">' + cp.reveal + '</div>';
+      document.getElementById("actionsWrap").innerHTML =
+        '<button class="btn btn-ghost" id="reviewBtn">Watch this part again</button>' +
+        '<button class="btn btn-primary" id="continueBtn">Continue</button>';
+      cp.earnedCredit = true;
+      cp.locked = true;
+      markTickState(cp);
+      fmtCount();
+      logInteraction(cp, {
+        type: "other",
+        response: "revealed",
+        correctResponse: "",
+        result: "neutral"
+      });
+      wireResultButtons(cp);
+    }, 1000);
+  }
+
+  /* ---------- Interaction 2: multiple choice ---------- */
+
+  function renderMc(cp) {
+    var html = metaHtml(cp);
     html += '<div class="choices" id="choicesWrap">';
     cp.choices.forEach(function (choiceText, i) {
       html += '<div class="choice" data-index="' + i + '" id="choice-' + i + '">';
@@ -661,112 +940,317 @@
 
     document.getElementById("submitBtn").addEventListener("click", function () {
       if (selectedIndex === null) return;
-      submitAnswer(cp, selectedIndex, choiceEls);
-    });
-  }
-
-  function logAttempt(cp, selectedIndex, isCorrect) {
-    var letters = "abcdefghij";
-    var isTrueFalse = cp.type === "tf";
-    var toCode = function (i) {
-      return isTrueFalse ? (i === 0 ? "t" : "f") : letters.charAt(i);
-    };
-    var seconds = cp.shownAt ? (Date.now() - cp.shownAt) / 1000 : 0;
-    var num = checkpoints.indexOf(cp) + 1;
-    var details = {
-      id: "Q" + (num < 10 ? "0" : "") + num + "_A" + cp.attempts,
-      type: isTrueFalse ? "true-false" : "choice",
-      response: toCode(selectedIndex),
-      correctResponse: toCode(cp.correct),
-      result: isCorrect ? "correct" : "wrong",
-      latencySeconds: seconds
-    };
-    if (window.ScormWrapper) {
-      window.ScormWrapper.logInteraction(details);
-    }
-    if (window.RemoteLog) {
-      window.RemoteLog.send("answer", {
-        q: num,
-        attempt: cp.attempts,
-        response: details.response,
-        correctResponse: details.correctResponse,
-        result: details.result,
-        latency: details.latencySeconds
+      var isCorrect = selectedIndex === cp.correct;
+      var letters = "abcdefghij";
+      logInteraction(cp, {
+        type: "choice",
+        response: letters.charAt(selectedIndex),
+        correctResponse: letters.charAt(cp.correct),
+        result: isCorrect ? "correct" : "wrong"
       });
-    }
-  }
-
-  function sendEvent(name, cp) {
-    if (!window.RemoteLog) return;
-    window.RemoteLog.send(name, {
-      q: checkpoints.indexOf(cp) + 1,
-      attempt: cp.attempts
+      choiceEls.forEach(function (el) {
+        var i = parseInt(el.getAttribute("data-index"), 10);
+        el.querySelector("input").disabled = true;
+        el.style.cursor = "default";
+        if (isCorrect && i === cp.correct) {
+          el.classList.add("correct");
+        } else if (!isCorrect && i === selectedIndex) {
+          // Mark the chosen answer as incorrect without revealing the
+          // correct one, so a retry after "watch again" is a real retry.
+          el.classList.add("incorrect");
+        }
+      });
+      showGradedResult(cp, isCorrect);
     });
   }
 
-  function submitAnswer(cp, selectedIndex, choiceEls) {
-    var isCorrect = selectedIndex === cp.correct;
-    logAttempt(cp, selectedIndex, isCorrect);
+  /* ---------- Interaction 3: confidence rating ---------- */
+
+  function renderConfidence(cp) {
+    var html = metaHtml(cp);
+    html += '<div class="choices" id="choicesWrap">';
+    cp.scale.forEach(function (labelText, i) {
+      html += '<div class="choice" data-index="' + i + '">';
+      html += '<input type="radio" name="answer" id="opt-' + i + '" value="' + i + '" />';
+      html += '<label for="opt-' + i + '">' + (i + 1) + '. ' + labelText + '</label>';
+      html += '</div>';
+    });
+    html += '</div>';
+    html += '<div id="feedbackWrap"></div>';
+    html += '<div class="quiz-actions" id="actionsWrap">';
+    html += '<button class="btn btn-primary" id="submitBtn" disabled>Submit rating</button>';
+    html += '</div>';
+
+    quizCard.innerHTML = html;
+    quizOverlay.style.display = "flex";
+
+    var choiceEls = quizCard.querySelectorAll(".choice");
+    var selectedIndex = null;
 
     choiceEls.forEach(function (el) {
-      var i = parseInt(el.getAttribute("data-index"), 10);
-      el.querySelector("input").disabled = true;
-      el.style.cursor = "default";
-      if (isCorrect && i === cp.correct) {
-        el.classList.add("correct");
-      } else if (!isCorrect && i === selectedIndex) {
-        // Mark the chosen answer as incorrect without revealing the
-        // correct one, so a retry after "watch again" is a real retry.
-        el.classList.add("incorrect");
-      }
+      el.addEventListener("click", function () {
+        selectedIndex = parseInt(el.getAttribute("data-index"), 10);
+        choiceEls.forEach(function (c) { c.classList.remove("selected"); });
+        el.classList.add("selected");
+        el.querySelector("input").checked = true;
+        document.getElementById("submitBtn").disabled = false;
+      });
     });
 
-    var feedbackWrap = document.getElementById("feedbackWrap");
-    var feedbackHtml = '<div class="feedback ' + (isCorrect ? "correct" : "incorrect") + '">';
-    feedbackHtml += isCorrect
-      ? "You're right."
-      : "Not quite. Watch this part again for another attempt, or continue without credit for this question.";
-    feedbackHtml += '</div>';
-    feedbackWrap.innerHTML = feedbackHtml;
-
-    var actionsWrap = document.getElementById("actionsWrap");
-    if (isCorrect) {
+    document.getElementById("submitBtn").addEventListener("click", function () {
+      if (selectedIndex === null) return;
+      logInteraction(cp, {
+        type: "likert",
+        response: String(selectedIndex + 1),
+        correctResponse: "",
+        result: "neutral"
+      });
+      choiceEls.forEach(function (el) {
+        el.querySelector("input").disabled = true;
+        el.style.cursor = "default";
+      });
       cp.earnedCredit = true;
-      cp.locked = true;
-      actionsWrap.innerHTML =
-        '<button class="btn btn-ghost" id="reviewBtn">Watch this part again</button>' +
-        '<button class="btn btn-primary" id="continueBtn">Continue</button>';
-    } else {
-      actionsWrap.innerHTML =
-        '<button class="btn btn-primary" id="reviewBtn">Watch this part again</button>' +
-        '<button class="btn btn-ghost" id="continueBtn">Continue without credit</button>';
-    }
-
-    fmtCount();
-    if (cp.locked) {
-      markTickState(cp);
-    }
-
-    document.getElementById("reviewBtn").addEventListener("click", function () {
-      quizOverlay.style.display = "none";
-      sendEvent("review", cp);
-      video.currentTime = cp.reviewAt;
-      video.play();
-    });
-
-    document.getElementById("continueBtn").addEventListener("click", function () {
-      if (!cp.earnedCredit) { sendEvent("skip", cp); }
       cp.locked = true;
       markTickState(cp);
       fmtCount();
-      quizOverlay.style.display = "none";
-      video.play();
+      var low = selectedIndex <= 1;
+      document.getElementById("feedbackWrap").innerHTML =
+        '<div class="feedback ' + (low ? 'neutral' : 'reveal') + '">' +
+        (low
+          ? "Thanks for the honest rating. Consider rewatching the diagnosis section before you continue."
+          : "Thanks. Your rating has been recorded.") +
+        '</div>';
+      document.getElementById("actionsWrap").innerHTML =
+        (low
+          ? '<button class="btn btn-primary" id="reviewBtn">Watch this part again</button>' +
+            '<button class="btn btn-ghost" id="continueBtn">Continue</button>'
+          : '<button class="btn btn-ghost" id="reviewBtn">Watch this part again</button>' +
+            '<button class="btn btn-primary" id="continueBtn">Continue</button>');
+      wireResultButtons(cp);
     });
   }
 
+  /* ---------- Interaction 4: sequencing ---------- */
+
+  function renderSequence(cp) {
+    var pool = shuffled(cp.items);
+    // Never present the pool already in the correct order.
+    if (pool.join("|") === cp.items.join("|")) {
+      pool.push(pool.shift());
+    }
+    var placed = [];
+
+    var html = metaHtml(cp);
+    html += '<p class="hintline">Tap the categories below in order. Tap a placed category to remove it.</p>';
+    html += '<div class="seq-build" id="seqBuild"></div>';
+    html += '<div class="chip-pool" id="chipPool"></div>';
+    html += '<div id="feedbackWrap"></div>';
+    html += '<div class="quiz-actions" id="actionsWrap">';
+    html += '<button class="btn btn-ghost" id="resetBtn">Start over</button>';
+    html += '<button class="btn btn-primary" id="submitBtn" disabled>Submit order</button>';
+    html += '</div>';
+    quizCard.innerHTML = html;
+    quizOverlay.style.display = "flex";
+
+    function draw() {
+      var build = document.getElementById("seqBuild");
+      var poolWrap = document.getElementById("chipPool");
+      var slots = '';
+      for (var i = 0; i < cp.items.length; i++) {
+        if (i < placed.length) {
+          slots += '<div class="seq-slot filled" data-pos="' + i + '"><span class="seq-num">' + (i + 1) + '</span>' + placed[i] + '</div>';
+        } else {
+          slots += '<div class="seq-slot"><span class="seq-num">' + (i + 1) + '</span><em>Choose the next category</em></div>';
+        }
+      }
+      build.innerHTML = slots;
+      var chips = '';
+      pool.forEach(function (item) {
+        if (placed.indexOf(item) === -1) {
+          chips += '<button type="button" class="chip">' + item + '</button>';
+        }
+      });
+      poolWrap.innerHTML = chips;
+
+      build.querySelectorAll(".seq-slot.filled").forEach(function (el) {
+        el.addEventListener("click", function () {
+          placed.splice(parseInt(el.getAttribute("data-pos"), 10), 1);
+          draw();
+        });
+      });
+      poolWrap.querySelectorAll(".chip").forEach(function (el) {
+        el.addEventListener("click", function () {
+          placed.push(el.textContent);
+          draw();
+        });
+      });
+      document.getElementById("submitBtn").disabled = placed.length !== cp.items.length;
+    }
+
+    draw();
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      placed = [];
+      draw();
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", function () {
+      if (placed.length !== cp.items.length) return;
+      var isCorrect = placed.join("|") === cp.items.join("|");
+      logInteraction(cp, {
+        type: "sequencing",
+        response: placed.join(" > "),
+        correctResponse: cp.items.join(" > "),
+        result: isCorrect ? "correct" : "wrong"
+      });
+      document.getElementById("resetBtn").style.display = "none";
+      document.getElementById("submitBtn").style.display = "none";
+      showGradedResult(cp, isCorrect);
+    });
+  }
+
+  /* ---------- Interaction 5: drag and drop ---------- */
+
+  function renderDnd(cp) {
+    var assignment = cp.items.map(function () { return null; });
+    var order = shuffled(cp.items.map(function (item, i) { return i; }));
+    var selectedChip = null;
+
+    var html = metaHtml(cp);
+    html += '<p class="hintline">Drag each treatment into a group, or tap a treatment and then tap a group. Tap a placed treatment to send it back.</p>';
+    html += '<div class="chip-pool" id="chipPool"></div>';
+    html += '<div class="dnd-buckets" id="bucketWrap"></div>';
+    html += '<div id="feedbackWrap"></div>';
+    html += '<div class="quiz-actions" id="actionsWrap">';
+    html += '<button class="btn btn-ghost" id="resetBtn">Start over</button>';
+    html += '<button class="btn btn-primary" id="submitBtn" disabled>Submit groups</button>';
+    html += '</div>';
+    quizCard.innerHTML = html;
+    quizOverlay.style.display = "flex";
+
+    function chipHtml(i) {
+      return '<button type="button" class="chip" draggable="true" data-item="' + i + '">' + cp.items[i].label + '</button>';
+    }
+
+    function draw() {
+      var poolWrap = document.getElementById("chipPool");
+      var bucketWrap = document.getElementById("bucketWrap");
+      var poolChips = '';
+      order.forEach(function (i) {
+        if (assignment[i] === null) poolChips += chipHtml(i);
+      });
+      poolWrap.innerHTML = poolChips || '<span class="hintline" style="margin:0;">All treatments are placed.</span>';
+
+      var bucketsHtml = '';
+      cp.buckets.forEach(function (name, b) {
+        bucketsHtml += '<div class="bucket" data-bucket="' + b + '"><h4>' + name + '</h4>';
+        order.forEach(function (i) {
+          if (assignment[i] === b) bucketsHtml += chipHtml(i);
+        });
+        bucketsHtml += '</div>';
+      });
+      bucketWrap.innerHTML = bucketsHtml;
+      selectedChip = null;
+
+      quizCard.querySelectorAll(".chip").forEach(function (el) {
+        var i = parseInt(el.getAttribute("data-item"), 10);
+        el.addEventListener("dragstart", function (e) {
+          e.dataTransfer.setData("text/plain", String(i));
+        });
+        el.addEventListener("click", function () {
+          if (assignment[i] !== null) {
+            assignment[i] = null;
+            draw();
+            return;
+          }
+          var was = el.classList.contains("selected");
+          quizCard.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+          if (!was) {
+            el.classList.add("selected");
+            selectedChip = i;
+          } else {
+            selectedChip = null;
+          }
+        });
+      });
+
+      bucketWrap.querySelectorAll(".bucket").forEach(function (el) {
+        var b = parseInt(el.getAttribute("data-bucket"), 10);
+        el.addEventListener("dragover", function (e) {
+          e.preventDefault();
+          el.classList.add("dragover");
+        });
+        el.addEventListener("dragleave", function () {
+          el.classList.remove("dragover");
+        });
+        el.addEventListener("drop", function (e) {
+          e.preventDefault();
+          el.classList.remove("dragover");
+          var i = parseInt(e.dataTransfer.getData("text/plain"), 10);
+          if (!isNaN(i)) {
+            assignment[i] = b;
+            draw();
+          }
+        });
+        el.addEventListener("click", function (e) {
+          if (e.target.classList && e.target.classList.contains("chip")) return;
+          if (selectedChip !== null) {
+            assignment[selectedChip] = b;
+            draw();
+          }
+        });
+      });
+
+      var allPlaced = assignment.every(function (a) { return a !== null; });
+      document.getElementById("submitBtn").disabled = !allPlaced;
+    }
+
+    draw();
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      assignment = cp.items.map(function () { return null; });
+      draw();
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", function () {
+      if (!assignment.every(function (a) { return a !== null; })) return;
+      var isCorrect = cp.items.every(function (item, i) { return assignment[i] === item.bucket; });
+      var letters = "ab";
+      logInteraction(cp, {
+        type: "matching",
+        response: assignment.map(function (a, i) { return (i + 1) + letters.charAt(a); }).join(","),
+        correctResponse: cp.items.map(function (item, i) { return (i + 1) + letters.charAt(item.bucket); }).join(","),
+        result: isCorrect ? "correct" : "wrong"
+      });
+      document.getElementById("resetBtn").style.display = "none";
+      document.getElementById("submitBtn").style.display = "none";
+      quizCard.querySelectorAll(".chip").forEach(function (el) {
+        el.setAttribute("draggable", "false");
+        el.style.cursor = "default";
+      });
+      showGradedResult(cp, isCorrect);
+    });
+  }
+
+  /* ---------- Dispatcher ---------- */
+
+  function renderQuiz(cp) {
+    activeCheckpoint = cp;
+    cp.attempts += 1;
+    cp.shownAt = Date.now();
+    if (cp.type === "reveal") { renderReveal(cp); }
+    else if (cp.type === "confidence") { renderConfidence(cp); }
+    else if (cp.type === "sequence") { renderSequence(cp); }
+    else if (cp.type === "dnd") { renderDnd(cp); }
+    else { renderMc(cp); }
+  }
+
+  /* ---------- Completion ---------- */
+
   function showCompletion() {
-    var correctCount = checkpoints.filter(function (c) { return c.earnedCredit; }).length;
-    var total = checkpoints.length;
+    var scorable = checkpoints.filter(function (c) { return c.scorable; });
+    var correctCount = scorable.filter(function (c) { return c.earnedCredit; }).length;
+    var total = scorable.length;
     var pct = Math.round((correctCount / total) * 100);
 
     if (window.RemoteLog) {
@@ -786,11 +1270,13 @@
       window.ScormWrapper.setStatus(pct >= 70 ? "passed" : "completed");
     }
 
+    var doneCheckpoints = checkpoints.filter(function (c) { return c.locked; }).length;
+
     var html = '';
     html += '<p class="eyebrow" style="color:#CBE3DA;">Presentation complete</p>';
     html += '<p class="score">' + correctCount + ' / ' + total + '</p>';
-    html += '<h3 style="color:#FFFFFF; margin-top:0;">checkpoints answered correctly</h3>';
-    html += '<p style="color:#D8E6E0; font-size:0.95rem; line-height:1.55;">You have reached the end of the MDS presentation. Use the button below if you would like to go through it again.</p>';
+    html += '<h3 style="color:#FFFFFF; margin-top:0;">scored activities answered correctly</h3>';
+    html += '<p style="color:#D8E6E0; font-size:0.95rem; line-height:1.55;">You completed ' + doneCheckpoints + ' of ' + checkpoints.length + ' checkpoints. Use the button below if you would like to go through the presentation again.</p>';
     html += '<div class="btn-row" style="margin-top:18px;">';
     html += '<button class="btn btn-primary" id="restartBtn">Restart the presentation</button>';
     html += '</div>';
@@ -803,6 +1289,8 @@
       location.reload();
     });
   }
+
+  /* ---------- Video wiring ---------- */
 
   video.addEventListener("timeupdate", function () {
     updateRulerFill();
