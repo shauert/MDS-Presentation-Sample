@@ -186,6 +186,87 @@
     cursor: not-allowed;
   }
 
+  /* Custom control bar */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #0C1917;
+  }
+
+  .cbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 36px;
+    padding: 0 8px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #D8E6E0;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .cbtn:hover { background: rgba(255,255,255,0.08); }
+
+  .cbtn:focus-visible {
+    outline: 3px solid #7FBFAE;
+    outline-offset: 1px;
+  }
+
+  .cbtn.active {
+    color: #8FD4C0;
+    background: rgba(127,191,174,0.14);
+  }
+
+  .cbtn svg { width: 18px; height: 18px; fill: currentColor; }
+
+  .cb-progress {
+    position: relative;
+    flex: 1;
+    min-width: 60px;
+    height: 8px;
+    margin: 0 8px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .cb-watched {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 0%;
+    background: rgba(255,255,255,0.25);
+    border-radius: 999px;
+  }
+
+  .cb-played {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 0%;
+    background: #5FB3A1;
+    border-radius: 999px;
+  }
+
+  .cb-time {
+    font-size: 0.78rem;
+    color: #B9CFC8;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    margin-right: 4px;
+  }
+
+  .stage:fullscreen { display: flex; flex-direction: column; background: #000; }
+  .stage:fullscreen video { flex: 1; min-height: 0; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+  .stage:-webkit-full-screen { display: flex; flex-direction: column; background: #000; }
+  .stage:-webkit-full-screen video { flex: 1; min-height: 0; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+
   /* Quiz overlay: fixed to the viewport (not the video frame) so the card
      always has enough room, even when the embedded video is short and wide. */
   .quiz-overlay {
@@ -526,6 +607,13 @@
   }
 
   @media (max-width: 560px) {
+    body { padding: 12px 0 36px; }
+    header.masthead { padding: 0 14px 12px; flex-wrap: wrap; }
+    header.masthead h1 { font-size: 1.15rem; }
+    .stage { border-radius: 0; }
+    .ruler { padding: 4px 16px; }
+    footer.note { padding: 0 14px; }
+    .cb-time { display: none; }
     .cover-card h2 { font-size: 1.4rem; }
     .quiz-card { padding: 20px 18px; }
     .dnd-buckets { grid-template-columns: 1fr; }
@@ -551,6 +639,23 @@
       <track kind="captions" src="media/mds-narrated.vtt" srclang="en" label="English" />
       Your browser does not support embedded video. The video file is located at media/mds-narrated.mp4.
     </video>
+
+    <div class="bar" id="controlBar">
+      <button type="button" class="cbtn" id="playBtn" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 21,12 7,20"/></svg>
+      </button>
+      <button type="button" class="cbtn" id="backBtn" aria-label="Back ten seconds">&#8634; 10</button>
+      <div class="cb-progress" id="cbTrack" aria-hidden="true">
+        <div class="cb-watched" id="cbWatched"></div>
+        <div class="cb-played" id="cbPlayed"></div>
+      </div>
+      <span class="cb-time" id="cbTime">0:00 / 0:00</span>
+      <button type="button" class="cbtn" id="ccBtn" aria-pressed="false" aria-label="Closed captions">CC</button>
+      <button type="button" class="cbtn" id="speedBtn" aria-label="Playback speed">1&times;</button>
+      <button type="button" class="cbtn" id="fsBtn" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>
+      </button>
+    </div>
 
     <div class="cover" id="cover">
       <div class="cover-card">
@@ -581,7 +686,7 @@
   </div>
 
   <footer class="note">
-    The video pauses automatically at each checkpoint. After each activity, you can rewatch that section or continue to the next part of the presentation. Captions are available from the video controls.
+    The video pauses automatically at each checkpoint. After each activity, you can rewatch that section or continue to the next part of the presentation. Use the controls to pause, go back ten seconds, turn captions on, change the playback speed, or watch in full screen. You can rewind at any time, but you cannot skip ahead of what you have already watched.
   </footer>
 
 </div>
@@ -691,6 +796,21 @@
   var activeCheckpoint = null;
   var duration = 0;
   var revealTimer = null;
+  var maxWatched = 0;
+
+  // The custom control bar replaces the native controls, which stay in the
+  // markup only as a fallback for browsers without JavaScript.
+  video.removeAttribute("controls");
+  var stage = document.getElementById("stage");
+  var playBtn = document.getElementById("playBtn");
+  var backBtn = document.getElementById("backBtn");
+  var cbTrack = document.getElementById("cbTrack");
+  var cbWatched = document.getElementById("cbWatched");
+  var cbPlayed = document.getElementById("cbPlayed");
+  var cbTime = document.getElementById("cbTime");
+  var ccBtn = document.getElementById("ccBtn");
+  var speedBtn = document.getElementById("speedBtn");
+  var fsBtn = document.getElementById("fsBtn");
 
   function fmtCount() {
     var done = checkpoints.filter(function (c) { return c.locked; }).length;
@@ -1342,10 +1462,121 @@
     });
   }
 
+  /* ---------- Custom controls ---------- */
+
+  var playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 21,12 7,20"/></svg>';
+  var pauseIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+  var speeds = [1, 1.25, 1.5, 0.75];
+  var speedIndex = 0;
+
+  function fmtTime(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+
+  function updateBar() {
+    var d = duration || video.duration || 252.7;
+    cbPlayed.style.width = Math.min(100, (video.currentTime / d) * 100) + "%";
+    cbWatched.style.width = Math.min(100, (maxWatched / d) * 100) + "%";
+    cbTime.textContent = fmtTime(video.currentTime) + " / " + fmtTime(d);
+  }
+
+  function seekWithinWatched(clientX, trackEl) {
+    var rect = trackEl.getBoundingClientRect();
+    var d = duration || video.duration || 252.7;
+    var pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    // Seeking forward is capped at the furthest point already watched, so
+    // the presentation cannot be fast-forwarded. Rewinding is always fine.
+    video.currentTime = Math.min(pct * d, maxWatched);
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (cover.style.display !== "none") return;
+    if (video.paused) { video.play(); } else { video.pause(); }
+  });
+
+  video.addEventListener("click", function () {
+    if (cover.style.display !== "none") return;
+    if (video.paused) { video.play(); } else { video.pause(); }
+  });
+
+  video.addEventListener("play", function () {
+    playBtn.innerHTML = pauseIcon;
+    playBtn.setAttribute("aria-label", "Pause");
+  });
+
+  video.addEventListener("pause", function () {
+    playBtn.innerHTML = playIcon;
+    playBtn.setAttribute("aria-label", "Play");
+  });
+
+  backBtn.addEventListener("click", function () {
+    video.currentTime = Math.max(0, video.currentTime - 10);
+  });
+
+  cbTrack.addEventListener("click", function (e) {
+    seekWithinWatched(e.clientX, cbTrack);
+  });
+
+  rulerTrack.addEventListener("click", function (e) {
+    if (e.target.classList && e.target.classList.contains("ruler-tick")) return;
+    seekWithinWatched(e.clientX, rulerTrack);
+  });
+  rulerTrack.style.cursor = "pointer";
+
+  var captionTrack = video.textTracks && video.textTracks.length ? video.textTracks[0] : null;
+  if (captionTrack) {
+    captionTrack.mode = "hidden";
+    ccBtn.addEventListener("click", function () {
+      var on = captionTrack.mode !== "showing";
+      captionTrack.mode = on ? "showing" : "hidden";
+      ccBtn.classList.toggle("active", on);
+      ccBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  } else {
+    ccBtn.style.display = "none";
+  }
+
+  speedBtn.addEventListener("click", function () {
+    speedIndex = (speedIndex + 1) % speeds.length;
+    video.playbackRate = speeds[speedIndex];
+    speedBtn.innerHTML = String(speeds[speedIndex]).replace(".", ".") + "&times;";
+    speedBtn.classList.toggle("active", speeds[speedIndex] !== 1);
+  });
+
+  var fsSupported = !!(stage.requestFullscreen || stage.webkitRequestFullscreen);
+  if (!fsSupported) {
+    // iPhones do not allow full screen on anything but the bare video, which
+    // would hide the checkpoint activities, so the button is hidden there.
+    fsBtn.style.display = "none";
+  } else {
+    fsBtn.addEventListener("click", function () {
+      var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        if (document.exitFullscreen) { document.exitFullscreen(); }
+        else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+      } else {
+        if (stage.requestFullscreen) { stage.requestFullscreen(); }
+        else if (stage.webkitRequestFullscreen) { stage.webkitRequestFullscreen(); }
+      }
+    });
+    function fsChanged() {
+      var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      fsBtn.classList.toggle("active", on);
+      fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    }
+    document.addEventListener("fullscreenchange", fsChanged);
+    document.addEventListener("webkitfullscreenchange", fsChanged);
+  }
+
   /* ---------- Video wiring ---------- */
 
   video.addEventListener("timeupdate", function () {
+    if (!video.seeking && video.currentTime > maxWatched) {
+      maxWatched = video.currentTime;
+    }
     updateRulerFill();
+    updateBar();
     if (quizOverlay.style.display === "flex") return;
     for (var i = 0; i < checkpoints.length; i++) {
       var c = checkpoints[i];
@@ -1358,9 +1589,15 @@
   });
 
   video.addEventListener("seeking", function () {
+    // Two limits apply: never past the furthest point watched, and never
+    // past the next unanswered checkpoint.
+    var limit = maxWatched + 0.3;
     var upcoming = nextUnhandledCheckpoint(-1);
-    if (upcoming && video.currentTime > upcoming.pauseAt) {
-      video.currentTime = upcoming.pauseAt;
+    if (upcoming && upcoming.pauseAt < limit) {
+      limit = upcoming.pauseAt;
+    }
+    if (video.currentTime > limit) {
+      video.currentTime = limit;
     }
   });
 
